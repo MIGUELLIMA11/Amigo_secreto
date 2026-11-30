@@ -10,9 +10,30 @@ export async function listParticipants(): Promise<Participant[]> {
   if (error) throw error; return Promise.all((data as ParticipantRow[]).map(fromRow))
 }
 export async function saveParticipant(participant: Participant): Promise<Participant> {
-  const client = requireClient(); let photoPath: string | null = null
-  if (participant.photoFile) { photoPath = `${eventId}/${participant.id}.webp`; const upload = await client.storage.from('participant-photos').upload(photoPath, participant.photoFile, { upsert: true, contentType: 'image/webp' }); if (upload.error) throw upload.error }
+  const client = requireClient()
+  const existing = await client.from('participants').select('photo_path').eq('id', participant.id).eq('event_id', eventId).maybeSingle()
+  if (existing.error) throw existing.error
+  const previousPhotoPath = existing.data?.photo_path ?? null
+  let photoPath: string | null = previousPhotoPath
+  let uploadedPhotoPath: string | null = null
+  if (participant.photoFile) {
+    photoPath = `${eventId}/${participant.id}.webp`
+    uploadedPhotoPath = photoPath
+    const upload = await client.storage.from('participant-photos').upload(photoPath, participant.photoFile, { upsert: true, contentType: 'image/webp' })
+    if (upload.error) {
+      if (uploadedPhotoPath !== previousPhotoPath) {
+        try { await client.storage.from('participant-photos').remove([uploadedPhotoPath]) } catch { /* preserva o erro original */ }
+      }
+      throw upload.error
+    }
+  }
   const { data, error } = await client.from('participants').upsert({ id: participant.id, event_id: eventId, name: participant.name, whatsapp: participant.whatsapp, photo_path: photoPath }).select('id,name,whatsapp,photo_path').single()
-  if (error) throw error; return fromRow(data as ParticipantRow)
+  if (error) {
+    if (uploadedPhotoPath && uploadedPhotoPath !== previousPhotoPath) {
+      try { await client.storage.from('participant-photos').remove([uploadedPhotoPath]) } catch { /* preserva o erro original */ }
+    }
+    throw error
+  }
+  return fromRow(data as ParticipantRow)
 }
 export async function deleteParticipant(id: string): Promise<void> { const { error } = await requireClient().from('participants').delete().eq('id', id).eq('event_id', eventId); if (error) throw error }

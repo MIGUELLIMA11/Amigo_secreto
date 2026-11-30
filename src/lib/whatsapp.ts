@@ -1,3 +1,5 @@
+export const brazilianWhatsAppPattern = /^[+]?[0-9 ()-]{10,20}$/
+
 export function normalizeBrazilianWhatsApp(value: string): string {
   const digits = value.replace(/\D/g, '')
   if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) return digits
