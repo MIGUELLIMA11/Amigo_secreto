@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/reveal/:token", "destination": "/" }]
+  "rewrites": [
+    { "source": "/reveal/:token", "destination": "/" },
+    { "source": "/distribute", "destination": "/" }
+  ]
 }
