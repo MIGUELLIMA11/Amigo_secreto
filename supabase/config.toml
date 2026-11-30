@@ -1,0 +1,11 @@
+# A revelação é uma rota pública: a autorização é feita pelo token secreto
+# validado dentro da função. As funções administrativas continuam exigindo JWT.
+
+[functions.draw-secret-friend]
+verify_jwt = true
+
+[functions.reveal-secret]
+verify_jwt = false
+
+[functions.distribute-invites]
+verify_jwt = true
