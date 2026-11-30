@@ -26,8 +26,9 @@ Deno.serve(async (request) => {
 
     const { eventId, participantId } = await request.json() as { eventId?: string; participantId?: string }
     if (!eventId) return errorResponse('eventId obrigatório.', 400)
-    const { data: event } = await admin.from('event_settings').select('name,celebration_date,suggested_gift_value,draw_status,distributor_id').eq('id', eventId).single()
-    if (!event || event.distributor_id !== account.id || event.draw_status !== 'completed') return errorResponse('Distribuidor não autorizado.', 403)
+    const { data: event, error: eventError } = await admin.from('event_settings').select('name,celebration_date,suggested_gift_value,draw_status,distributor_id').eq('id', eventId).single()
+    if (eventError || !event) return errorResponse('Evento indisponível.', 404)
+    if (event.distributor_id !== account.id) return errorResponse('Distribuidor não autorizado.', 403)
 
     const { data: people, error: peopleError } = await admin.from('participants').select('id,name,whatsapp').eq('event_id', eventId).order('created_at')
     if (peopleError || !people) return errorResponse('Evento indisponível.', 404)
@@ -35,6 +36,7 @@ Deno.serve(async (request) => {
 
     // Sem participantId, a função só entrega os dados necessários para montar a lista.
     if (!participantId) return jsonResponse({ participants: people, event: eventData })
+    if (event.draw_status !== 'completed') return errorResponse('Aguardando a realização do sorteio.', 409)
     const participant = people.find(({ id }) => id === participantId)
     if (!participant) return errorResponse('Participante não encontrado.', 404)
 
