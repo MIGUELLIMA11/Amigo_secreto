@@ -15,8 +15,8 @@ Deno.serve(async (request) => {
   const event = Array.isArray(result.event) ? result.event[0] : result.event
   let photoUrl: string | null = null
   if (person?.photo_path) photoUrl = (await admin.storage.from('participant-photos').createSignedUrl(person.photo_path, 600)).data?.signedUrl ?? null
-  await admin.from('reveal_state').upsert({ participant_id: secret.participant_id, revealed_at: new Date().toISOString() })
   const giver = Array.isArray(secret.participant) ? secret.participant[0] : secret.participant
   if (preview) return new Response(JSON.stringify({ participantId: secret.participant_id, participantName: giver?.name, event }), { headers: { 'Content-Type': 'application/json', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
+  await admin.from('reveal_state').upsert({ participant_id: secret.participant_id, revealed_at: new Date().toISOString() })
   return new Response(JSON.stringify({ participantId: secret.participant_id, participantName: giver?.name, result: { receiver_id: result.receiver_id, participant: { name: person?.name, photoUrl }, event } }), { headers: { 'Content-Type': 'application/json', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } })
 })
